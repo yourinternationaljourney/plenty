@@ -66,3 +66,31 @@ test('grocery-only week distinguishes estimates from checkout and reloads stored
   await node('shopForm').onsubmit({preventDefault(){}});
   assert.match(node('main').innerHTML, /Over weekly budget<\/div><div class="v num">€0\.01/);
 });
+
+test('default setup and the next local profile contain no sample or previous personal data', async()=>{
+  await run('Store.init(new MemoryBackend())');
+  const fills = () => {
+    run("S.ui.mode='onboarding';S.ui.ob.step=3");
+    assert.doesNotMatch(run('viewOnboarding()'), /data-obb="starter"\s+checked/);
+  };
+  fills();
+  assert.equal(run('S.ui.ob.a.name'),undefined);
+  assert.match(run('viewOnboarding()'), /Profiles are not password-protected/);
+  await run('finishOnboarding()');
+  assert.equal(run('Object.keys(S.items).length + Object.keys(S.recipes).length + Object.keys(S.inventory).length + S.settings.pets.length'),0);
+  await run("Store.set('app/settings',{...S.settings,profileName:'Previous tester',weeklyBudget:99,currency:'£',pets:[{id:'p1',name:'Sample pet',type:'dog'}]})");
+  await run('loadProfileState()');
+  run("handleAction({dataset:{action:'profile-new'}})");
+  fills();
+  assert.equal(run('S.ui.ob.a.name'),undefined);
+  assert.equal(run('S.ui.ob.a.currency'),'€');
+  assert.equal(run('S.ui.ob.a.pets.length'),0);
+  await run('finishOnboarding()');
+  assert.equal(run('Object.keys(S.items).length + Object.keys(S.recipes).length + Object.keys(S.inventory).length + S.settings.pets.length'),0);
+  assert.equal(run('S.settings.weeklyBudget'),70);
+  run("S.ui.ob.a.stores=['Old shop'];S.ui.ob.a.dislikes='old value'");
+  await run('deleteAllPlentyData()');
+  assert.equal(run('S.ui.ob.a.stores'),undefined);
+  assert.equal(run('S.ui.ob.a.dislikes'),undefined);
+  assert.equal(run('S.ui.ob.a.starter'),false);
+});
