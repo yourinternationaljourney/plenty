@@ -615,4 +615,63 @@ button svg{flex:none}
 .prow .pv small{color:var(--ink2);font-size:11.5px}
 @media (max-width:360px){.seg{padding:6px 4px;font-size:12.5px;white-space:normal;line-height:1.2}}
 @media (max-width:560px){.srow{grid-template-columns:1fr auto}.srow .num{grid-column:2}.strow{grid-template-columns:auto 1fr auto}.strow .num{grid-column:3}.prow{grid-template-columns:auto 1fr}.prow .pv{grid-column:1 / -1;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-start;text-align:left}}
+
+/* Plenty design study: The Calm Pantry. Local type and restrained food colours. */
+:root{
+  --pantry-paper:#f6f2e9;--pantry-wood:#fffdf7;--pantry-forest:#20372c;
+  --pantry-fern:#294a3a;--pantry-soft:#edf2e8;--pantry-sage:#496253;
+  --pantry-rule:#ccd6c9;--pantry-orange:#f2c9a4;--pantry-bad:#a0372a;
+}
+:root[data-theme="dark"]{
+  --pantry-paper:#19221d;--pantry-wood:#222e26;--pantry-forest:#e7f2e8;
+  --pantry-fern:#b4d7bb;--pantry-soft:#273a2e;--pantry-sage:#b7c8bb;
+  --pantry-rule:#506457;--pantry-orange:#d9aa82;--pantry-bad:#ffafa2;
+}
+@media (prefers-color-scheme:dark){:root[data-theme="system"]{
+  --pantry-paper:#19221d;--pantry-wood:#222e26;--pantry-forest:#e7f2e8;
+  --pantry-fern:#b4d7bb;--pantry-soft:#273a2e;--pantry-sage:#b7c8bb;
+  --pantry-rule:#506457;--pantry-orange:#d9aa82;--pantry-bad:#ffafa2;
+}}
+body{background:var(--pantry-paper)}
+.week-wallet,.list-counter,.pantry-empty,.ob .obbody{background:var(--pantry-wood);color:var(--pantry-forest);border:1px solid var(--pantry-rule)}
+.week-wallet{border-radius:24px;padding:clamp(14px,3vw,26px);display:grid;grid-template-columns:1.04fr 1fr;gap:14px;margin-bottom:16px}
+.week-wallet .tile{border:0;box-shadow:none;background:transparent;padding:0}
+.week-wallet .wallet-lead{border-radius:18px;background:var(--pantry-soft);padding:clamp(14px,3vw,24px)}
+.wallet-lead .v{font-family:var(--body);font-size:clamp(36px,6.6vw,60px);font-weight:750;letter-spacing:-.06em;line-height:1.03}
+.wallet-lead .d{max-width:39ch}
+.week-wallet .eyebrow,.list-counter .eyebrow{color:var(--pantry-sage);font-size:13px;letter-spacing:.065em}
+.week-wallet .d{color:var(--pantry-sage);font-size:13px;margin-top:8px;line-height:1.45}
+.week-wallet .bad .v{color:var(--pantry-bad)}
+.wallet-facts{display:grid;grid-template-columns:1fr 1fr;align-content:center;gap:16px;padding:10px 6px}
+.wallet-facts .tile .v{font-family:var(--body);font-weight:700;font-size:clamp(18px,3.8vw,25px)}
+.wallet-facts .tile:last-child{grid-column:1/-1;border-top:1px solid var(--pantry-rule);padding-top:12px}
+.wallet-actions,.list-actions{display:flex;flex-wrap:wrap;gap:8px;grid-column:1/-1;margin:0}
+.week-wallet .btn,.list-actions .btn,.obnav .btn{min-height:44px}
+.week-wallet .btn.primary,.list-actions .btn.primary,.obnav .btn.primary{background:var(--pantry-fern);border-color:var(--pantry-fern);color:var(--pantry-wood)}
+.pantry-empty{margin-bottom:16px;box-shadow:none;padding:17px 19px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.pantry-empty h2{font-size:18px}.pantry-empty p{margin-top:5px;color:var(--pantry-sage);font-size:16px}
+.list-counter{display:grid;grid-template-columns:1fr auto;align-items:center;gap:14px;border-radius:16px;margin-bottom:10px;padding:13px 15px}
+.list-counter strong{display:block;font-size:clamp(15px,3.7vw,21px);line-height:1.25;margin-top:4px}
+.list-actions{justify-content:flex-start;margin-bottom:14px}
+.aisle .ah{background:var(--pantry-soft);color:var(--pantry-forest)}
+.aisle .ah .eyebrow{color:var(--pantry-forest)}
+.aisle .gi:not(.home) label{min-height:44px}
+.aisle .gi:not(.home) input[type=checkbox]{width:21px;height:21px;accent-color:var(--pantry-fern)}
+.aisle .gi:not(.home) .mini{min-height:32px;display:inline-flex;align-items:center;color:var(--pantry-sage);border-color:var(--pantry-rule)}
+.aisle .gi:not(.home) .mini:focus-visible,.list-actions .btn:focus-visible,.week-wallet .btn:focus-visible,.obnav .btn:focus-visible{outline:2px solid var(--pantry-fern);outline-offset:3px}
+.ob .obbody{border-radius:22px;border-top:4px solid var(--pantry-orange)}
+.ob .obsteps span.on{background:var(--pantry-soft);color:var(--pantry-forest)}
+#extraForm{scroll-margin-block:22px}
+@media(max-width:620px){
+  .week-wallet{grid-template-columns:minmax(0,1fr);gap:10px;border-radius:20px}
+  .wallet-facts{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+  .wallet-facts .tile:last-child{padding-top:10px}
+  .wallet-actions .btn:first-child{flex:1}
+  .gwrap .side{position:static}
+  .aisle .gi:not(.home){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:5px 8px;padding:7px 10px}
+  .aisle .gi:not(.home) label{gap:7px}
+  .aisle .gi:not(.home) .q{min-width:0;text-align:left;max-width:42px}
+  .aisle .gi:not(.home) .mini{justify-self:start}
+}
+@media(max-width:370px){.list-counter{grid-template-columns:1fr;gap:8px}.wallet-actions .btn{flex-basis:100%}}
 </style>

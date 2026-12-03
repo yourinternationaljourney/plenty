@@ -17,7 +17,7 @@ try {
 } finally { rmSync(out, { recursive: true, force: true }); }
 const script = html.slice(html.lastIndexOf('\n<script>') + '\n<script>'.length, html.lastIndexOf('</script>')).replace(/\bboot\(\);\s*$/, '');
 assert.ok(script.includes('function openLogShop'));
-const make = () => ({value:'',checked:false,style:{},listeners:{},classList:{add(){},remove(){},toggle(){},contains(){return false}},addEventListener(k,f){this.listeners[k]=f},focus(){},contains(){return false},setAttribute(){}});
+const make = () => ({value:'',checked:false,style:{},listeners:{},classList:{add(){},remove(){},toggle(){},contains(){return false}},addEventListener(k,f){this.listeners[k]=f},focus(){this.focused=true},contains(){return false},setAttribute(){}});
 const nodes = new Map(), node = id => { if (!nodes.has(id)) nodes.set(id,make()); return nodes.get(id); };
 const doc = {getElementById:node,querySelectorAll:()=>[],querySelector:()=>null,documentElement:make(),addEventListener(){}};
 const storage = { getItem:()=>null, setItem(){}, removeItem(){}, length:0 };
@@ -35,6 +35,11 @@ test('grocery-only week distinguishes estimates from checkout and reloads stored
   assert.equal(run('Object.values(S.settings.targets).every(x=>x===0)'),true);
   run("handleAction({dataset:{action:'tab',tab:'groceries'}})");
   assert.match(node('main').innerHTML,/Grocery/i);
+  assert.match(node('main').innerHTML,/Your list is empty/);
+  assert.match(node('main').innerHTML,/In your basket/);
+  run("handleAction({dataset:{action:'focus-extra'}})");
+  assert.equal(node('xn').focused,true);
+
   for(const [name,price,category] of [['Paper towels','3.25','Household'],['Dry rice','2.10','Pantry']]){
     node('main').listeners.submit({preventDefault(){},target:{id:'extraForm',name:v(name),qty:v('1'),unit:v('pack'),category:v(category),price:v(price),priority:v('preferred')}});
   }
@@ -61,6 +66,9 @@ test('grocery-only week distinguishes estimates from checkout and reloads stored
   run("handleAction({dataset:{action:'tab',tab:'home'}})");
   assert.match(node('main').innerHTML, /Budget left after shopping<\/div><div class="v num">€65\.85/);
   assert.match(node('main').innerHTML, /Estimated checkout<\/div><div class="v num">€3\.25/);
+  assert.match(node('main').innerHTML, /Actually paid<\/div><div class="v num">€4\.15/);
+  assert.ok(node('main').innerHTML.indexOf('Budget left after shopping') < node('main').innerHTML.indexOf('Actually paid'));
+
   node('tAmt').value='65.86';
   run("handleAction({dataset:{action:'log-shop'}})");
   await node('shopForm').onsubmit({preventDefault(){}});
