@@ -185,7 +185,15 @@ test('manual prices are stored as "Entered by you", never as current online pric
 });
 
 test('production build: deep links intact, no fixture prices shipped, comparison UI present', () => {
-  const html = fs.readFileSync(path.join(ROOT, 'dist', 'index.html'), 'utf8');
+  const out = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'plenty-compare-test-'));
+  let html;
+  try {
+    require('node:child_process').execFileSync(process.execPath, ['build.js'], {
+      cwd: ROOT,
+      env: { ...process.env, PLENTY_RELEASE_MODE: '', PLENTY_CLOUD: '', PLENTY_OUT: out }
+    });
+    html = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
+  } finally { fs.rmSync(out, { recursive: true, force: true }); }
   assert.match(html, /const ALL_TABS=\['home','plan','discover','recipes','groceries','items','athome','health','coach','settings'\]/);
   assert.match(html, /addEventListener\('hashchange'/);
   assert.ok(!/example\.test|fixturePrice|Test source/.test(html), 'test fixtures never ship');

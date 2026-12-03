@@ -104,9 +104,9 @@ function handleAction(b,e){const a=b.dataset.action,d=b.dataset;
     case 'trip-photo':openTripPhoto(d.id);break;
     case 'trip-photo-remove':closeModal();confirmModal('Remove the receipt photo?','The photo is deleted from this device. The receipt itself stays.','Remove photo',()=>removeTripPhoto(d.id),true);break;
     case 'receipt-manual':{const st=document.getElementById('tStore')?document.getElementById('tStore').value:'';const dt=document.getElementById('tDate')?document.getElementById('tDate').value:iso(today());const tot=document.getElementById('tAmt')?parseFloat(document.getElementById('tAmt').value):null;closeModal();openReceiptConfirm({store:st,date:dt||iso(today()),total:isNaN(tot)?null:tot,tax:0,discount:0,lines:[]});break}
-    case 'ob-back':obRead();S.ui.ob.step=Math.max(0,S.ui.ob.step-1);render();break;
-    case 'ob-next':{obRead();const a=S.ui.ob.a;if(S.ui.ob.step===0&&!String(a.name||'').trim()){toast('Tell Plenty what to call you.');const el=document.getElementById('ob_name');if(el)el.focus();return}S.ui.ob.step=Math.min(OB_STEPS.length-1,S.ui.ob.step+1);render();break}
-    case 'ob-finish':obRead();finishOnboarding();break;
+    case 'ob-back':obNavigate(-1);break;
+    case 'ob-next':obNavigate(1);break;
+    case 'ob-finish':finishOnboarding();break;
     case 'ob-pet-add':{obRead();const n=document.getElementById('ob_petName').value.trim();if(!n){toast('Give the pet a name.');return}S.ui.ob.a.pets.push({id:uid('pet'),name:n,type:document.getElementById('ob_petType').value});render();break}
     case 'ob-pet-remove':obRead();S.ui.ob.a.pets.splice(+d.i,1);render();break;
     case 'pick-profile':Store.switchProfile(d.id).then(async()=>{await loadProfileState();S.ui.mode='app';renderNav();render();toast('Switched profile')});break;

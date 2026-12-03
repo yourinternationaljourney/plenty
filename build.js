@@ -26,9 +26,12 @@ try { fs.writeFileSync(tmp, js); execFileSync(process.execPath, ['--check', tmp]
 if (process.argv.includes('--check-only')) { console.log('Syntax OK (' + scripts.length + ' script parts)'); process.exit(0); }
 
 const headPart = fs.readFileSync(path.join(SRC, head[0]), 'utf8');
-const version = pkg.version + '+' + crypto.createHash('sha256').update(js + headPart).digest('hex').slice(0, 8);
-const CLOUD = process.env.PLENTY_CLOUD === 'netlify' ? 'netlify' : '';
-const scriptTag = `<script>\nconst PLENTY_VERSION='${version}';\n${js}\n</script>\n`;
+const LOCAL_RELEASE = process.env.PLENTY_RELEASE_MODE === 'local';
+const CLOUD = !LOCAL_RELEASE && process.env.PLENTY_CLOUD === 'netlify' ? 'netlify' : '';
+const swTemplate = fs.readFileSync(path.join(ROOT, 'pwa', 'sw.js'), 'utf8');
+const version = pkg.version + '+' + crypto.createHash('sha256').update(js + headPart + swTemplate + CLOUD + String(LOCAL_RELEASE) + fs.readFileSync(__filename, 'utf8')).digest('hex').slice(0, 8);
+const appScript = `\nconst PLENTY_VERSION='${version}';\nconst PLENTY_LOCAL_RELEASE=${LOCAL_RELEASE};\n${js}\n`;
+const scriptTag = `<script>${appScript}</script>\n`;
 
 if (process.argv.includes('--artifact')) {
   const html = headPart + '\n' + scriptTag;
@@ -39,14 +42,18 @@ if (process.argv.includes('--artifact')) {
 
 // standalone: split the head part into <head> material (title, links) and body material (styles, markup)
 const headLinks = []; const bodyLines = [];
-for (const line of headPart.split('\n')) { if (/^<title>|^<link /.test(line.trim())) headLinks.push(line); else bodyLines.push(line); }
+for (const line of headPart.split('\n')) { if (LOCAL_RELEASE && /fonts\.(?:googleapis|gstatic)\.com/.test(line)) continue; if (/^<title>|^<link /.test(line.trim())) headLinks.push(line); else bodyLines.push(line); }
+const themeScript = "try{var t=JSON.parse(localStorage.getItem('plenty:ui')||'{}').theme;document.documentElement.setAttribute('data-theme',t==='dark'||t==='system'?t:'light')}catch(e){document.documentElement.setAttribute('data-theme','light')}";
+const scriptHash = content => "'sha256-" + crypto.createHash('sha256').update(content).digest('base64') + "'";
+const localPolicy = LOCAL_RELEASE ? `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src ${scriptHash(themeScript)} ${scriptHash(appScript)}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">\n<meta name="referrer" content="no-referrer">` : '';
 const html = `<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF7EF">
-<script>try{var t=JSON.parse(localStorage.getItem('plenty:ui')||'{}').theme;document.documentElement.setAttribute('data-theme',t==='dark'||t==='system'?t:'light')}catch(e){document.documentElement.setAttribute('data-theme','light')}</script>
+${localPolicy}
+<script>${themeScript}</script>
 <meta name="description" content="Plenty: weekly grocery, food, household and budget planner that lives on your device.">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -75,7 +82,7 @@ const recipeImageDir=path.join(ROOT,'pwa','recipe-images');
 const recipeImages=fs.existsSync(recipeImageDir)?fs.readdirSync(recipeImageDir).filter(f=>/\.(jpe?g|png|webp)$/i.test(f)):[];
 if(recipeImages.length)fs.cpSync(recipeImageDir,path.join(dist,'recipe-images'),{recursive:true});
 const precache = ['./', './index.html', './manifest.webmanifest', ...icons.map(i => './' + i), ...recipeImages.map(i=>'./recipe-images/'+i)];
-const sw = fs.readFileSync(path.join(ROOT, 'pwa', 'sw.js'), 'utf8').replace('__VERSION__', version).replace('__PRECACHE__', JSON.stringify(precache));
+const sw = swTemplate.replace('__VERSION__', version).replace('__PRECACHE__', JSON.stringify(precache));
 fs.writeFileSync(path.join(dist, 'sw.js'), sw);
 fs.writeFileSync(path.join(dist, 'version.json'), JSON.stringify({ version, builtAt: new Date().toISOString() }));
 

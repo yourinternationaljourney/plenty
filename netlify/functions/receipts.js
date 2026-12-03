@@ -1,4 +1,4 @@
 'use strict';
 const { wrap } = require('./lib/http');
 const { createHandlers, productionDeps } = require('./lib/handlers');
-exports.handler = wrap(createHandlers(productionDeps()).receipts);
+exports.handler = wrap(createHandlers(productionDeps()).receipts, { deployed: true });

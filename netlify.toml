@@ -1,25 +1,22 @@
 # Netlify configuration for Plenty.
-# Build: the existing production build, then database migrations (a no-op until Netlify Database is enabled).
-# Secrets (database URL, blob tokens) exist only as Netlify environment variables and are read inside Functions.
-
+# Release candidate: static, on-device only. Do not run database migrations during a deployment.
 [build]
-  command = "npm run build:netlify"
+  command = "npm run build"
   publish = "dist"
   functions = "netlify/functions"
 
 [build.environment]
   NODE_VERSION = "20"
-  PLENTY_CLOUD = "netlify"          # tells build.js to include the Identity widget and the account UI
+  PLENTY_RELEASE_MODE = "local"
 
 [functions]
   node_bundler = "esbuild"
 
-# Deploy previews and branch deploys build the same way; Identity and Database are per site, so previews share them.
-[context.deploy-preview]
-  command = "npm run build:netlify"
+[context.deploy-preview.environment]
+  PLENTY_RELEASE_MODE = "local"
 
-[context.branch-deploy]
-  command = "npm run build:netlify"
+[context.branch-deploy.environment]
+  PLENTY_RELEASE_MODE = "local"
 
 # API: every data or blob operation goes through authenticated Functions.
 [[redirects]]

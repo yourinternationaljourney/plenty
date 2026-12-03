@@ -34,18 +34,19 @@ function rateLimit(key, limit, windowMs) {
 
 // Wraps a handler: catches HttpError -> structured response; anything else -> 500 without leaking internals.
 // Never logs bodies, tokens or health data; only method, path, status and error code.
-function wrap(fn) {
+function wrap(fn, options = {}) {
   return async (event, context) => {
+    if (options.deployed && (process.env.PLENTY_RELEASE_MODE === 'local' || process.env.PLENTY_ENABLE_CLOUD_API !== 'true')) return error(503, 'cloud_unavailable', 'Cloud accounts are not enabled for this build. You can still use Plenty on this device.');
     const started = Date.now();
     try { const res = await fn(event, context); log(event, res.statusCode, null, started); return res; }
     catch (e) {
       if (e instanceof HttpError) { log(event, e.status, e.code, started); return error(e.status, e.code, e.message, e.details); }
-      log(event, 500, 'internal', started); console.error('[plenty] unhandled', e && e.message);
+      log(event, 500, 'internal', started);
       return error(500, 'internal', 'Something went wrong on our side.');
     }
   };
 }
-function log(event, status, code, started) { console.log(JSON.stringify({ m: event.httpMethod, p: (event.path || '').replace(/\/\.netlify\/functions/, ''), s: status, c: code || undefined, ms: Date.now() - started })); }
+function log(event, status, code, started) { console.log(JSON.stringify({ m: event.httpMethod, s: status, c: code || undefined, ms: Date.now() - started })); }
 
 const methodNotAllowed = () => { throw new HttpError(405, 'method_not_allowed', 'Method not allowed.'); };
 

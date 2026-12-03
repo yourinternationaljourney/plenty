@@ -12,7 +12,7 @@ function initAccount(){if(!cloudOn())return;const w=window.netlifyIdentity;if(!w
   w.init({APIUrl:location.origin+'/.netlify/identity'})}
 if(cloudOn()){if(window.netlifyIdentity)initAccount();else window.addEventListener('load',initAccount)}
 async function cloudToken(){const u=S.cloud.user;if(!u)throw {code:'unauthenticated'};return u.jwt()}
-async function api(path,opts){opts=opts||{};const token=await cloudToken();const res=await fetch('/api/'+path,{method:opts.method||'GET',headers:{Authorization:'Bearer '+token,...(opts.body?{'Content-Type':'application/json'}:{})},body:opts.body?JSON.stringify(opts.body):undefined});
+async function api(path,opts){opts=opts||{};const token=await cloudToken();const res=await fetch('/api/'+path,{cache:'no-store',method:opts.method||'GET',headers:{Authorization:'Bearer '+token,...(opts.body?{'Content-Type':'application/json'}:{})},body:opts.body?JSON.stringify(opts.body):undefined});
   if(opts.raw)return res;let j=null;try{j=await res.json()}catch(e){}if(!res.ok){const err=(j&&j.error)||{code:'http_'+res.status,message:'The account service answered '+res.status+'.'};err.status=res.status;err.details=(j&&j.error&&j.error.details)||null;throw err}return j}
 async function loadCloudProfile(){try{S.cloud.profile=await api('profile');S.cloud.unavailable=''}catch(e){S.cloud.profile=null;S.cloud.unavailable=e.code==='database_not_configured'?'The account database is not enabled on this deployment yet. Sign-in works, but nothing can be stored until the site owner enables Netlify Database.':(e.message||'Could not reach the account service.')}render()}
 const cloudErr=e=>e&&e.code==='unauthenticated'?'Sign in first.':(e&&e.message)||'The account service could not be reached.';

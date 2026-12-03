@@ -1,5 +1,7 @@
 # Plenty
 
+> Local release candidate: see [release readiness and review steps](docs/RELEASE-READINESS.md). Do not merge or deploy before confirming preview isolation.
+
 A local-first weekly grocery, food, household and budget planner. One weekly budget for everything from the store, a consolidated grocery list that never duplicates an ingredient, pantry deductions, pet supplies with run-out dates, receipt logging with actual-versus-estimated spending, a supportive Weekly Health Check, and recipe discovery. It runs entirely on your device as an installable Progressive Web App: no account, no server, no database to manage.
 
 - **Live app**: deployed from this repository to GitHub Pages (see Deployment). Share that one URL; every person who opens it gets their own clean onboarding and their own private local profile.

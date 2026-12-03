@@ -1,19 +1,31 @@
-/* Plenty service worker. Scope is the directory this file is served from ("./"), which is the GitHub Pages subpath.
-   Strategy: precache the app shell; serve navigations from cache first (offline plan and grocery list), then update in the background.
-   The version string and precache list are stamped in by build.js. A new version installs alongside the old one and activates when the page
-   sends SKIP_WAITING (the app shows "Reload to update"), so users are never stuck on an old version. */
+/* Cache only the versioned public app shell. Account and other dynamic requests must never enter Cache Storage. */
 const VERSION = '__VERSION__';
-const CACHE = 'plenty-' + VERSION;
 const PRECACHE = __PRECACHE__;
-self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(PRECACHE.map(p => new Request(p, { cache: 'reload' })))).catch(() => {})); });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('plenty-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
-self.addEventListener('message', e => { if (e.data && e.data.type === 'SKIP_WAITING') self.skipWaiting(); });
-self.addEventListener('fetch', e => {
-  const req = e.request; if (req.method !== 'GET') return;
-  const url = new URL(req.url);
-  if (url.origin !== location.origin) { // fonts and other cross-origin: network, fall back to cache
-    e.respondWith(fetch(req).then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {}); return r; }).catch(() => caches.match(req))); return; }
-  if (req.mode === 'navigate') { // the app shell: cache first so it opens offline, refresh in the background
-    e.respondWith(caches.match('./index.html').then(hit => { const net = fetch(req).then(r => { if (r.ok) caches.open(CACHE).then(c => c.put('./index.html', r.clone())).catch(() => {}); return r; }).catch(() => hit); return hit || net; })); return; }
-  e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => { if (r.ok) caches.open(CACHE).then(c => c.put(req, r.clone())).catch(() => {}); return r; })));
+const SCOPE = self.registration.scope;
+const SHELL = new URL('./index.html', SCOPE).href;
+const ROOT = new URL('./', SCOPE).href;
+const CACHE_PREFIX = 'plenty-shell:' + SCOPE + ':';
+const CACHE = CACHE_PREFIX + VERSION;
+const PUBLIC_ASSETS = new Set(PRECACHE.map(asset => new URL(asset, SCOPE).href));
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(CACHE).then(cache => cache.addAll([...PUBLIC_ASSETS].map(url => new Request(url, { cache: 'reload' })))));
+});
+self.addEventListener('activate', event => {
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys
+    .filter(key => (key.startsWith(CACHE_PREFIX) && key !== CACHE) || /^plenty-\d+\.\d+\.\d+\+[a-f0-9]{8}$/i.test(key))
+    .map(key => caches.delete(key)))).then(() => self.clients.claim()));
+});
+self.addEventListener('message', event => { if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting(); });
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  if (request.method !== 'GET' || request.headers.has('Authorization')) return;
+  const url = new URL(request.url);
+  if (url.origin !== new URL(SCOPE).origin || url.search) return;
+  if (request.mode === 'navigate') {
+    if (url.href !== ROOT && url.href !== SHELL) return;
+    event.respondWith(caches.open(CACHE).then(cache => cache.match(SHELL)).then(hit => hit || fetch(request)));
+    return;
+  }
+  if (!PUBLIC_ASSETS.has(url.href)) return;
+  event.respondWith(caches.open(CACHE).then(cache => cache.match(request)).then(hit => hit || fetch(request)));
 });

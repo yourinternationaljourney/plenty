@@ -31,10 +31,12 @@ const getRecipe=id=>S.recipes[id]||S.external[id]||null;
 
 /* ---- recipe photography: only approved providers whose terms allow embedding; credit shown when known ---- */
 const IMAGE_HOSTS=[/^(upload|thumb)\.wikimedia\.org$/,/^images\.unsplash\.com$/,/^images\.pexels\.com$/,/^(img\.)?spoonacular\.com$/,/^spoonacular\.com$/];
-function imageAllowed(url){if(!url)return false;if(/^data:image\//.test(url)||/^\.\//.test(url))return true;try{const h=new URL(url,'https://plenty.local/').hostname;if(h==='plenty.local')return true;return IMAGE_HOSTS.some(re=>re.test(h))}catch(e){return false}}
+const localRelease=()=>typeof PLENTY_LOCAL_RELEASE!=='undefined'&&PLENTY_LOCAL_RELEASE;
+function safeWebLink(raw){try{const u=new URL(String(raw||''));return /^https?:$/.test(u.protocol)&&!u.username&&!u.password?u.href:''}catch(e){return ''}}
+function imageAllowed(url){if(localRelease())return /^(?:\.\/recipe-images\/[A-Za-z0-9._-]+|data:image\/(?:png|jpeg|webp);base64,[A-Za-z0-9+/=]+)$/i.test(String(url||''));if(!url)return false;if(/^data:image\//.test(url)||/^\.\//.test(url))return true;try{const h=new URL(url,'https://plenty.local/').hostname;if(h==='plenty.local')return true;return IMAGE_HOSTS.some(re=>re.test(h))}catch(e){return false}}
 function recipeImage(r){const u=r&&(r.imageUrl||r.image);return imageAllowed(u)?u:null}
 function recipeImageAlt(r){return (r&&r.imageAlt)||(r?'Photo of '+r.name:'Recipe photo')}
-function imageCreditHtml(r){if(!r||!recipeImage(r))return '';const parts=[];if(r.imageCredit)parts.push(r.imageCreditUrl?`<a href="${esc(r.imageCreditUrl)}" target="_blank" rel="noopener">${esc(r.imageCredit)}</a>`:esc(r.imageCredit));if(r.imageLicense)parts.push(r.imageLicenseUrl?`<a href="${esc(r.imageLicenseUrl)}" target="_blank" rel="noopener">${esc(r.imageLicense)}</a>`:esc(r.imageLicense));if(r.imageProvider&&!/wikimedia|unsplash|pexels/i.test(parts.join(' ')))parts.push(esc(r.imageProvider));return parts.length?`<span class="credit" title="Photo credit">Photo: ${parts.join(' · ')}</span>`:''}
+function imageCreditHtml(r){if(!r||!recipeImage(r))return '';const parts=[];if(r.imageCredit)parts.push(safeWebLink(r.imageCreditUrl)?`<a href="${esc(safeWebLink(r.imageCreditUrl))}" target="_blank" rel="noopener">${esc(r.imageCredit)}</a>`:esc(r.imageCredit));if(r.imageLicense)parts.push(safeWebLink(r.imageLicenseUrl)?`<a href="${esc(safeWebLink(r.imageLicenseUrl))}" target="_blank" rel="noopener">${esc(r.imageLicense)}</a>`:esc(r.imageLicense));if(r.imageProvider&&!/wikimedia|unsplash|pexels/i.test(parts.join(' ')))parts.push(esc(r.imageProvider));return parts.length?`<span class="credit" title="Photo credit">Photo: ${parts.join(' · ')}</span>`:''}
 
 /* ---- generated tiles (original illustrations, used when a recipe has no photo) ---- */
 const TILE_PALETTE=[[/spinach|rocket|kale|broccoli|green bean|pea|cucumber|lettuce|parsley|coriander|basil|avocado/i,['#5E8F5A','#A9C9A0','#2F5C35']],[/tomato|red pepper|salsa|chilli|strawberr|raspberr/i,['#C8503F','#F0A08E','#8E2E27']],[/salmon|prawn|shrimp/i,['#E9846A','#F7C1B0','#B95A45']],[/chicken|turkey|egg|bread|oat|rice|pasta|spaghetti|noodle|tortilla|hummus|chickpea|potato/i,['#D9A868','#F1D8B0','#A3743B']],[/beef|mince|meatball|steak|chocolate|coffee/i,['#7B4B3A','#B98B78','#4A2B21']],[/lentil|sweet potato|curry|cumin|paprika|carrot|orange|apple|peanut/i,['#D2853A','#F2C089','#95561F']],[/yogurt|milk|cheese|parmesan|cheddar|feta|halloumi|banana|coconut/i,['#E8DDC8','#F8F2E6','#C9B48F']],[/berry|blueberr|grape|aubergine|eggplant|beet/i,['#6E4B8E','#B79CD0','#3F2A57']]];
@@ -105,7 +107,7 @@ const HttpProvider={id:'http',name:'Live recipe service',live:true,base(){return
   async featured(){const j=await this.fetchJSON('/api/recipes/featured?number=12');return {results:(j.results||[]).map(normalizeSpoonacular).filter(Boolean)}},
   async details(id){const ext=String(id).replace(/^x_spoon_/,'');const j=await this.fetchJSON('/api/recipes/'+encodeURIComponent(ext));return normalizeSpoonacular(j.recipe)},
   async importUrl(url){return this.fetchJSON('/api/import?url='+encodeURIComponent(url))}};
-function activeProvider(){const b=String(S.settings.apiBase||'');return /^https?:\/\/\S+/.test(b)?HttpProvider:SeedProvider}
+function activeProvider(){if(localRelease())return SeedProvider;const b=String(S.settings.apiBase||'');return /^https?:\/\/\S+/.test(b)?HttpProvider:SeedProvider}
 
 /* ---- context, signals, filters, ranking ---- */
 function discoverContext(){const inv=invIndex();const B=budgetSummary();const weekCanons=new Set();const weekRecipes=new Set();for(const l of B.lines)if(l.recipes.length){weekCanons.add(l.canon);l.recipes.forEach(r=>weekRecipes.add(r))}
