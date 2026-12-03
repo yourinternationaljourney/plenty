@@ -161,12 +161,12 @@ test('netlify.toml publishes dist, routes /api to functions, and the cloud build
   assert.ok(!/[A-Za-z0-9_]{20,}=/.test(toml.replace(/NODE_VERSION = "20"/, '')), 'no secrets in netlify.toml');
   const { execFileSync } = require('child_process');
   const out = fs.mkdtempSync(path.join(require('os').tmpdir(), 'plenty-cloud-'));
-  execFileSync(process.execPath, [path.join(__dirname, '..', 'build.js')], { stdio: 'pipe', env: { ...process.env, PLENTY_CLOUD: 'netlify', PLENTY_OUT: out } });
+  execFileSync(process.execPath, [path.join(__dirname, '..', 'build.js')], { stdio: 'pipe', env: { ...process.env, PLENTY_RELEASE_MODE: '', PLENTY_CLOUD: 'netlify', PLENTY_OUT: out } });
   const cloud = fs.readFileSync(path.join(out, 'index.html'), 'utf8');
   assert.match(cloud, /<meta name="plenty-cloud" content="netlify">/); assert.match(cloud, /identity\.netlify\.com\/v1\/netlify-identity-widget\.js/);
   assert.ok(!/NETLIFY_DB_URL|postgres:\/\//.test(cloud), 'no database secrets in the client bundle');
   const out2 = fs.mkdtempSync(path.join(require('os').tmpdir(), 'plenty-local-'));
-  execFileSync(process.execPath, [path.join(__dirname, '..', 'build.js')], { stdio: 'pipe', env: { ...process.env, PLENTY_CLOUD: '', PLENTY_OUT: out2 } });
+  execFileSync(process.execPath, [path.join(__dirname, '..', 'build.js')], { stdio: 'pipe', env: { ...process.env, PLENTY_RELEASE_MODE: 'local', PLENTY_CLOUD: '', PLENTY_OUT: out2 } });
   const local = fs.readFileSync(path.join(out2, 'index.html'), 'utf8');
   fs.rmSync(out, { recursive: true, force: true }); fs.rmSync(out2, { recursive: true, force: true });
   assert.ok(!/identity\.netlify\.com/.test(local), 'the GitHub Pages build stays local-only');
